@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BondLyrica — Song Lyrics Search</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Manrope:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="arctic"]{--bg-primary:#f5f5f7;--bg-secondary:#ffffff;--bg-tertiary:#eaeaef;--text-primary:#1d1d1f;--text-secondary:#6e6e73;--accent:#e94560;--accent-hover:#d63851;--accent-soft:rgba(233,69,96,0.1);--border:rgba(0,0,0,0.08);--glass-bg:rgba(255,255,255,0.72);--glass-border:rgba(255,255,255,0.4);--shadow-color:rgba(0,0,0,0.08);--blob1:rgba(233,69,96,0.08);--blob2:rgba(255,165,0,0.06);--blob3:rgba(100,149,237,0.06);--skeleton-base:#eaeaef;--skeleton-shine:#f5f5f7;--input-bg:#f0f0f5;--toggle-bg:#ccc;--success:#22c55e;--error:#ef4444;--warning:#f59e0b}
+[data-theme="ocean"]{--bg-primary:#eaf4fb;--bg-secondary:#ffffff;--bg-tertiary:#d4e8f7;--text-primary:#0a1929;--text-secondary:#4a6d8c;--accent:#0077b6;--accent-hover:#005f92;--accent-soft:rgba(0,119,182,0.1);--border:rgba(0,80,150,0.1);--glass-bg:rgba(234,244,251,0.8);--glass-border:rgba(255,255,255,0.5);--shadow-color:rgba(0,80,150,0.1);--blob1:rgba(0,119,182,0.08);--blob2:rgba(0,180,216,0.06);--blob3:rgba(72,202,228,0.06);--skeleton-base:#d4e8f7;--skeleton-shine:#eaf4fb;--input-bg:#dae9f5;--toggle-bg:#b0c4d8;--success:#22c55e;--error:#ef4444;--warning:#f59e0b}
+[data-theme="midnight"]{--bg-primary:#08080d;--bg-secondary:#12121a;--bg-tertiary:#1a1a25;--text-primary:#ededf0;--text-secondary:#7a7a8c;--accent:#00d4aa;--accent-hover:#00b894;--accent-soft:rgba(0,212,170,0.1);--border:rgba(255,255,255,0.06);--glass-bg:rgba(18,18,26,0.82);--glass-border:rgba(255,255,255,0.08);--shadow-color:rgba(0,0,0,0.4);--blob1:rgba(0,212,170,0.06);--blob2:rgba(0,100,200,0.05);--blob3:rgba(0,212,170,0.04);--skeleton-base:#1a1a25;--skeleton-shine:#252530;--input-bg:#16161f;--toggle-bg:#333;--success:#22c55e;--error:#ef4444;--warning:#f59e0b}
+[data-theme="royal"]{--bg-primary:#0c0814;--bg-secondary:#16101f;--bg-tertiary:#201830;--text-primary:#ede5f5;--text-secondary:#8a7a9e;--accent:#c084fc;--accent-hover:#a855f7;--accent-soft:rgba(192,132,252,0.1);--border:rgba(200,150,255,0.08);--glass-bg:rgba(22,16,31,0.82);--glass-border:rgba(200,150,255,0.1);--shadow-color:rgba(100,50,150,0.2);--blob1:rgba(192,132,252,0.06);--blob2:rgba(139,92,246,0.05);--blob3:rgba(236,72,153,0.04);--skeleton-base:#201830;--skeleton-shine:#2a1f3a;--input-bg:#1a1228;--toggle-bg:#333;--success:#22c55e;--error:#ef4444;--warning:#f59e0b}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body, header, aside, div, button, input, select {
+  transition: background-color 0.4s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+body{font-family:'Inter',sans-serif;background:var(--bg-primary);color:var(--text-primary);overflow-x:hidden;min-height:100vh}
+body.compact .song-card-inner{padding:0.6rem!important}
+body.compact .song-card-img{width:48px!important;height:48px!important}
+
+body.no-animations *, 
+body.no-animations *::before, 
+body.no-animations *::after {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+}
+
+.drawer-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 45;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(.4,0,.2,1);
+}
+.drawer-overlay.open { opacity: 1; pointer-events: auto; }
+
+.left-drawer {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 280px; z-index: 46;
+  transform: translateX(-100%);
+  transition: transform 0.35s cubic-bezier(.4,0,.2,1), background-color 0.4s ease;
+  overflow-y: auto;
+}
+.left-drawer.open { transform: translateX(0); }
+
+.right-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 320px; z-index: 46;
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(.4,0,.2,1), background-color 0.4s ease;
+  overflow-y: auto;
+}
+.right-drawer.open { transform: translateX(0); }
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg-primary)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-secondary)}
+
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes float1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-50px) scale(1.1)}66%{transform:translate(-20px,30px) scale(.95)}}
+@keyframes float2{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-40px,30px) scale(.9)}66%{transform:translate(25px,-40px) scale(1.05)}}
+@keyframes float3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(35px,35px) scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes toastIn{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(100%)}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+.anim-fade-up{animation:fadeUp .5s ease both}
+.anim-fade-in{animation:fadeIn .4s ease both}
+.stagger-1{animation-delay:.05s}.stagger-2{animation-delay:.1s}.stagger-3{animation-delay:.15s}.stagger-4{animation-delay:.2s}.stagger-5{animation-delay:.25s}.stagger-6{animation-delay:.3s}.stagger-7{animation-delay:.35s}.stagger-8{animation-delay:.4s}
+
+.skeleton-box{background:linear-gradient(90deg,var(--skeleton-base) 25%,var(--skeleton-shine) 50%,var(--skeleton-base) 75%);background-size:200% 100%;animation:shimmer 1.5s ease-in-out infinite;border-radius:0.75rem}
+
+.blob{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none}
+.blob-1{width:500px;height:500px;background:var(--blob1);top:-100px;right:-100px;animation:float1 25s ease-in-out infinite}
+.blob-2{width:400px;height:400px;background:var(--blob2);bottom:-80px;left:-80px;animation:float2 30s ease-in-out infinite}
+.blob-3{width:350px;height:350px;background:var(--blob3);top:40%;left:50%;animation:float3 20s ease-in-out infinite}
+
+.glass{background:var(--glass-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border)}
+.btn-primary{background:var(--accent);color:#fff;transition:all .2s;position:relative;overflow:hidden}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px);box-shadow:0 4px 20px var(--accent-soft)}
+.btn-ghost{background:transparent;color:var(--text-primary);transition:all .2s}
+.btn-ghost:hover{background:var(--bg-tertiary)}
+.ripple-effect{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);animation:ripple .6s linear;pointer-events:none}
+
+.song-card{transition:all .3s ease}
+.song-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px var(--shadow-color)}
+.song-card:hover .song-card-img{transform:scale(1.08)}
+.song-card-img{transition:transform .4s ease}
+
+.toggle-track{width:44px;height:24px;border-radius:12px;background:var(--toggle-bg);transition:background .3s;cursor:pointer;position:relative}
+.toggle-track.active{background:var(--accent)}
+.toggle-thumb{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:transform .3s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle-track.active .toggle-thumb{transform:translateX(20px)}
+
+.theme-swatch{width:40px;height:40px;border-radius:50%;cursor:pointer;transition:all .2s;border:3px solid transparent;position:relative}
+.theme-swatch.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.theme-swatch::after{content:'';position:absolute;inset:4px;border-radius:50%}
+.theme-swatch[data-t="arctic"]{background:#f5f5f7}.theme-swatch[data-t="arctic"]::after{background:linear-gradient(135deg,#e94560,#ff8a5c)}
+.theme-swatch[data-t="ocean"]{background:#eaf4fb}.theme-swatch[data-t="ocean"]::after{background:linear-gradient(135deg,#0077b6,#00b4d8)}
+.theme-swatch[data-t="midnight"]{background:#08080d}.theme-swatch[data-t="midnight"]::after{background:linear-gradient(135deg,#00d4aa,#00b4d8)}
+.theme-swatch[data-t="royal"]{background:#0c0814}.theme-swatch[data-t="royal"]::after{background:linear-gradient(135deg,#c084fc,#a855f7)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:50;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:1rem}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal-content{max-height:90vh;overflow-y:auto;transform:scale(.92);opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1)}
+.modal-overlay.open .modal-content{transform:scale(1);opacity:1}
+
+.profile-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:220px;opacity:0;pointer-events:none;transform:translateY(-8px);transition:all .25s ease;z-index:50}
+.profile-dropdown.open{opacity:1;pointer-events:auto;transform:translateY(0)}
+
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:60;display:flex;flex-direction:column;gap:8px}
+@media(max-width:640px){.toast-container{bottom:80px;right:12px;left:12px}}
+.toast{padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px;animation:toastIn .35s ease both;min-width:250px;box-shadow:0 8px 30px var(--shadow-color)}
+.toast.removing{animation:toastOut .3s ease both}
+.toast-success{background:var(--success);color:#fff}
+.toast-error{background:var(--error);color:#fff}
+.toast-info{background:var(--accent);color:#fff}
+
+.gradient-text{background:linear-gradient(135deg,var(--accent),var(--text-primary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+.scroll-progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:51;transition:width .1s linear;border-radius:0 2px 2px 0}
+.back-to-top{position:fixed;bottom:24px;right:24px;z-index:40;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(20px);transition:all .3s;pointer-events:none}
+.back-to-top.visible{opacity:1;transform:translateY(0);pointer-events:auto}
+@media(max-width:640px){.back-to-top{bottom:80px;right:16px}}
+
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;cursor:pointer;transition:all .2s;color:var(--text-secondary);font-weight:500;font-size:14px}
+.nav-item:hover,.nav-item.active{background:var(--accent-soft);color:var(--accent)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;background:var(--bg-tertiary);color:var(--text-secondary);cursor:pointer;transition:all .2s;border:1px solid var(--border)}
+.chip:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:var(--bg-tertiary);outline:none;cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 2px 6px var(--shadow-color)}
+
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+
+.fill-accent{fill:var(--accent)}
+
+.search-box-wrap:focus-within {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+@media(max-width:768px){.left-drawer{width:260px}.right-drawer{width:290px}}
+@media(max-width:480px){.left-drawer{width:100%}.right-drawer{width:100%}}
+@media(min-width:1024px){.mobile-bottom-nav{display:none!important}}
+</style>
+</head>
+<body>
+
+<div class="scroll-progress" id="scrollProgress" style="width:0%"></div>
+
+<div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="drawer-overlay" id="leftOverlay"></div>
+<aside class="left-drawer glass" id="leftDrawer">
+  <div class="p-5">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent)"><i data-lucide="music-2" class="w-4 h-4 text-white"></i></div>
+        <span class="font-bold text-lg" style="color:var(--text-primary)">BondLyrica</span>
+      </div>
+      <button onclick="closeLeftDrawer()" class="p-2 rounded-xl btn-ghost" aria-label="Close menu"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <nav class="flex flex-col gap-1" id="leftNav">
+      <div class="nav-item active" data-page="home"><i data-lucide="home" class="w-5 h-5"></i>Home</div>
+      <div class="nav-item" data-page="trending"><i data-lucide="trending-up" class="w-5 h-5"></i>Trending Searches</div>
+      <div class="nav-item" data-page="recent"><i data-lucide="clock" class="w-5 h-5"></i>Recent Searches</div>
+      <div class="nav-item" data-page="favorites"><i data-lucide="heart" class="w-5 h-5"></i>Favorites</div>
+      <div class="nav-item" data-page="playlists"><i data-lucide="list-music" class="w-5 h-5"></i>Playlists</div>
+      <div class="nav-item" data-page="history"><i data-lucide="history" class="w-5 h-5"></i>History</div>
+      <div class="nav-item" data-page="about"><i data-lucide="info" class="w-5 h-5"></i>About</div>
+    </nav>
+  </div>
+</aside>
+
+<div class="drawer-overlay" id="rightOverlay"></div>
+<aside class="right-drawer glass" id="rightDrawer">
+  <div class="p-5">
+    <div class="flex items-center justify-between mb-6">
+      <span class="font-bold text-lg" style="color:var(--text-primary)">Settings</span>
+      <button onclick="closeRightDrawer()" class="p-2 rounded-xl btn-ghost" aria-label="Close settings"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="mb-6">
+      <label class="text-xs font-semibold uppercase tracking-wider mb-3 block" style="color:var(--text-secondary)">Theme</label>
+      <div class="flex gap-3" id="themeSwatches">
+        <div class="theme-swatch" data-t="arctic" title="Arctic White"></div>
+        <div class="theme-swatch" data-t="ocean" title="Ocean Blue"></div>
+        <div class="theme-swatch" data-t="midnight" title="Midnight Black"></div>
+        <div class="theme-swatch" data-t="royal" title="Royal Purple"></div>
+      </div>
+      <div class="text-xs mt-2" style="color:var(--text-secondary)" id="themeName">Midnight Black</div>
+    </div>
+    <div class="mb-6">
+      <label class="text-xs font-semibold uppercase tracking-wider mb-3 block" style="color:var(--text-secondary)">Font Family</label>
+      <select id="fontSelect" class="w-full p-3 rounded-xl text-sm font-medium outline-none" style="background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border)">
+        <option value="Inter">Inter</option>
+        <option value="Poppins">Poppins</option>
+        <option value="Manrope">Manrope</option>
+        <option value="Nunito">Nunito</option>
+        <option value="Roboto">Roboto</option>
+      </select>
+    </div>
+    <div class="mb-6">
+      <label class="text-xs font-semibold uppercase tracking-wider mb-3 block" style="color:var(--text-secondary)">Font Size: <span id="fontSizeVal">16</span>px</label>
+      <input type="range" id="fontSizeSlider" min="12" max="20" value="16">
+    </div>
+    <div class="mb-5 flex items-center justify-between">
+      <span class="text-sm font-medium" style="color:var(--text-primary)">Compact Mode</span>
+      <div class="toggle-track" id="compactToggle"><div class="toggle-thumb"></div></div>
+    </div>
+    <div class="mb-5 flex items-center justify-between">
+      <span class="text-sm font-medium" style="color:var(--text-primary)">Animations</span>
+      <div class="toggle-track active" id="animToggle"><div class="toggle-thumb"></div></div>
+    </div>
+    <button onclick="clearAllHistory()" class="w-full p-3 rounded-xl text-sm font-semibold mb-4 transition-all" style="background:var(--error);color:#fff;opacity:.9" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.9'">Clear All History</button>
+    <div class="p-4 rounded-2xl" style="background:var(--bg-tertiary)">
+      <p class="text-xs font-medium" style="color:var(--text-secondary)">BondLyrica v1.0</p>
+      <p class="text-xs mt-1" style="color:var(--text-secondary)">A premium lyrics discovery platform. Built with HTML, Tailwind CSS, and vanilla JavaScript.</p>
+    </div>
+  </div>
+</aside>
+
+<header class="sticky top-0 z-40 glass border-b border-[var(--border)] transition-all duration-300" id="mainHeader">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 transition-all duration-300" id="headerInner">
+    <div class="flex items-center gap-3 shrink-0">
+      <button onclick="openLeftDrawer()" class="w-10 h-10 flex items-center justify-center rounded-xl btn-ghost shrink-0" aria-label="Open menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-2.5 cursor-pointer group" onclick="navigateTo('home')">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-md transition-transform group-hover:scale-105" style="background:var(--accent)">
+          <i data-lucide="music-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <span class="font-extrabold text-lg sm:text-xl tracking-tight hidden xs:block" style="color:var(--text-primary)">Bond<span style="color:var(--accent)">Lyrica</span></span>
+      </div>
+    </div>
+
+    <div class="flex-1 max-w-2xl px-1 sm:px-4 relative" id="searchContainer">
+      <div class="relative flex items-center w-full search-box-wrap rounded-xl transition-all" style="background:var(--input-bg); border:1px solid var(--border)">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 pointer-events-none" style="color:var(--text-secondary)"></i>
+        <input type="text" id="searchInput" placeholder="Search songs, artists..." class="w-full pl-10 pr-20 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-transparent outline-none" style="color:var(--text-primary)" autocomplete="off" aria-label="Search songs or artists">
+        <div class="absolute right-2 flex items-center gap-1.5">
+          <button id="clearSearchBtn" class="p-1 rounded-lg hover:bg-[var(--bg-tertiary)] hidden transition-colors" onclick="clearSearch()" aria-label="Clear search">
+            <i data-lucide="x-circle" class="w-4 h-4" style="color:var(--text-secondary)"></i>
+          </button>
+          <kbd class="hidden md:inline-block px-2 py-0.5 text-[10px] font-mono rounded border border-[var(--border)]" style="background:var(--bg-tertiary); color:var(--text-secondary)">/</kbd>
+          <button onclick="executeSearch()" class="hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold btn-primary">
+            <span>Search</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="absolute top-full left-0 right-0 mt-2 rounded-2xl overflow-hidden hidden z-50 shadow-2xl" style="background:var(--bg-secondary); border:1px solid var(--border)" id="suggestionsDropdown">
+        <div class="p-3" id="suggestionsContent"></div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button onclick="cycleTheme()" class="w-10 h-10 flex items-center justify-center rounded-xl btn-ghost" aria-label="Cycle theme">
+        <i data-lucide="palette" class="w-5 h-5"></i>
+      </button>
+      <button onclick="openRightDrawer()" class="w-10 h-10 hidden sm:flex items-center justify-center rounded-xl btn-ghost" aria-label="Settings">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+      </button>
+      <div class="relative shrink-0 ml-1" id="authArea">
+        <button id="loginBtn" onclick="openLoginModal()" class="btn-primary px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+          <i data-lucide="log-in" class="w-4 h-4"></i><span class="hidden sm:inline">Login</span>
+        </button>
+        <div id="profileArea" class="hidden">
+          <button onclick="toggleProfileDropdown()" class="flex items-center gap-2 p-1 rounded-xl btn-ghost" id="avatarBtn" aria-label="Profile menu">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-sm" style="background:var(--accent)" id="avatarInitial">D</div>
+            <span class="text-xs sm:text-sm font-medium hidden lg:block" id="headerUsername" style="color:var(--text-primary)">demo</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 hidden lg:block" style="color:var(--text-secondary)"></i>
+          </button>
+          <div class="profile-dropdown glass rounded-2xl p-4 shadow-2xl" id="profileDropdown">
+            <div class="flex items-center gap-3 mb-3 pb-3" style="border-bottom:1px solid var(--border)">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style="background:var(--accent)" id="dropdownAvatar">D</div>
+              <div>
+                <div class="font-semibold text-sm" id="dropdownUsername" style="color:var(--text-primary)">demo</div>
+                <div class="text-xs" style="color:var(--text-secondary)" id="dropdownTheme">Midnight Black</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-sm mb-3" style="color:var(--text-secondary)">
+              <i data-lucide="heart" class="w-4 h-4"></i><span id="dropdownFavCount">0 favorites</span>
+            </div>
+            <button onclick="handleLogout()" class="w-full p-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all" style="background:var(--bg-tertiary);color:var(--error)">
+              <i data-lucide="log-out" class="w-4 h-4"></i>Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 glass flex items-center justify-around py-2 px-4" style="border-top:1px solid var(--border)">
+  <button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 p-2 rounded-xl btn-ghost mob-nav-item active" data-page="home" aria-label="Home">
+    <i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] font-medium">Home</span>
+  </button>
+  <button onclick="navigateTo('trending')" class="flex flex-col items-center gap-1 p-2 rounded-xl btn-ghost mob-nav-item" data-page="trending" aria-label="Trending">
+    <i data-lucide="trending-up" class="w-5 h-5"></i><span class="text-[10px] font-medium">Trending</span>
+  </button>
+  <button onclick="navigateTo('favorites')" class="flex flex-col items-center gap-1 p-2 rounded-xl btn-ghost mob-nav-item" data-page="favorites" aria-label="Favorites">
+    <i data-lucide="heart" class="w-5 h-5"></i><span class="text-[10px] font-medium">Favorites</span>
+  </button>
+  <button onclick="openRightDrawer()" class="flex flex-col items-center gap-1 p-2 rounded-xl btn-ghost" aria-label="Settings">
+    <i data-lucide="settings" class="w-5 h-5"></i><span class="text-[10px] font-medium">Settings</span>
+  </button>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-4 pb-24 lg:pb-8" id="mainContent">
+
+  <section id="page-home" class="page-section pt-8">
+    <div class="text-center mb-10 anim-fade-up">
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black mb-4 leading-tight">
+        Discover the Words<br><span class="gradient-text">Behind the Music</span>
+      </h1>
+      <p class="text-base sm:text-lg max-w-lg mx-auto" style="color:var(--text-secondary)">Search millions of song lyrics instantly. Explore, save, and share your favorite lines.</p>
+    </div>
+    <div class="mb-10">
+      <h2 class="text-xl font-bold mb-4" style="color:var(--text-primary)">Trending Artists</h2>
+      <div class="flex flex-wrap gap-3" id="trendingChips"></div>
+    </div>
+    <div>
+      <h2 class="text-xl font-bold mb-4" style="color:var(--text-primary)">Quick Explore</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" id="featuredGrid"></div>
+    </div>
+  </section>
+
+  <section id="page-trending" class="page-section hidden pt-8">
+    <h1 class="text-3xl font-black mb-6 anim-fade-up" style="color:var(--text-primary)">Trending Searches</h1>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" id="trendingGrid"></div>
+  </section>
+
+  <section id="page-results" class="page-section hidden pt-6">
+    <div class="flex items-center justify-between mb-6 anim-fade-up">
+      <div>
+        <h2 class="text-2xl font-bold" style="color:var(--text-primary)">Results for "<span id="resultsQuery"></span>"</h2>
+        <p class="text-sm mt-1" style="color:var(--text-secondary)" id="resultsCount"></p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="resultsGrid"></div>
+  </section>
+
+  <section id="page-recent" class="page-section hidden pt-8">
+    <div class="flex items-center justify-between mb-6 anim-fade-up">
+      <h1 class="text-3xl font-black" style="color:var(--text-primary)">Recent Searches</h1>
+      <button onclick="clearRecentSearches()" class="text-sm font-semibold px-4 py-2 rounded-xl btn-ghost" style="color:var(--error)">Clear All</button>
+    </div>
+    <div id="recentList"></div>
+  </section>
+
+  <section id="page-favorites" class="page-section hidden pt-8">
+    <h1 class="text-3xl font-black mb-6 anim-fade-up" style="color:var(--text-primary)">Your Favorites</h1>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="favoritesGrid"></div>
+    <div id="favoritesEmpty" class="hidden"></div>
+  </section>
+
+  <section id="page-playlists" class="page-section hidden pt-8">
+    <h1 class="text-3xl font-black mb-6 anim-fade-up" style="color:var(--text-primary)">Playlists</h1>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" id="playlistsGrid"></div>
+  </section>
+
+  <section id="page-history" class="page-section hidden pt-8">
+    <div class="flex items-center justify-between mb-6 anim-fade-up">
+      <h1 class="text-3xl font-black" style="color:var(--text-primary)">Search History</h1>
+      <button onclick="clearHistory()" class="text-sm font-semibold px-4 py-2 rounded-xl btn-ghost" style="color:var(--error)">Clear All</button>
+    </div>
+    <div id="historyList"></div>
+  </section>
+
+  <section id="page-about" class="page-section hidden pt-8">
+    <div class="max-w-2xl mx-auto anim-fade-up">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style="background:var(--accent)"><i data-lucide="music-2" class="w-8 h-8 text-white"></i></div>
+        <h1 class="text-3xl font-black mb-2" style="color:var(--text-primary)">About BondLyrica</h1>
+        <p class="text-sm" style="color:var(--text-secondary)">Version 1.0 — Built with care</p>
+      </div>
+      <div class="space-y-4">
+        <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+          <h3 class="font-bold mb-2" style="color:var(--text-primary)">What is BondLyrica?</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">BondLyrica is a premium song lyrics discovery platform that lets you search for any song and instantly view its lyrics.</p>
+        </div>
+        <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+          <h3 class="font-bold mb-2" style="color:var(--text-primary)">How It Works</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">BondLyrica uses the iTunes Search API to find songs and the lyrics.ovh API to fetch lyrics. All processing happens locally in your browser.</p>
+        </div>
+        <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+          <h3 class="font-bold mb-2" style="color:var(--text-primary)">Keyboard Shortcuts</h3>
+          <div class="space-y-2 text-sm" style="color:var(--text-secondary)">
+            <div class="flex justify-between"><span>Focus search</span><kbd class="px-2 py-0.5 rounded-lg text-xs font-mono" style="background:var(--bg-tertiary)">/</kbd></div>
+            <div class="flex justify-between"><span>Close dialogs</span><kbd class="px-2 py-0.5 rounded-lg text-xs font-mono" style="background:var(--bg-tertiary)">Esc</kbd></div>
+            <div class="flex justify-between"><span>Cycle theme</span><kbd class="px-2 py-0.5 rounded-lg text-xs font-mono" style="background:var(--bg-tertiary)">T</kbd></div>
+          </div>
+        </div>
+        <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+          <h3 class="font-bold mb-2" style="color:var(--text-primary)">Privacy</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">All data is stored locally in your browser. No personal information is sent to external servers.</p>
+        </div>
+        <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
+          <h3 class="font-bold mb-2" style="color:var(--text-primary)">Thanks❤️</h3>
+          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">A big thank you to all of you who have supported BondLyrica!</p>
+          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">By, Akhil John</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-content w-full max-w-sm rounded-3xl p-6" style="background:var(--bg-secondary);border:1px solid var(--border)">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-bold" style="color:var(--text-primary)">Welcome Back</h2>
+      <button onclick="closeLoginModal()" class="p-2 rounded-xl btn-ghost" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <form onsubmit="handleLogin(event)" id="loginForm">
+      <div class="mb-4">
+        <label class="text-xs font-semibold uppercase tracking-wider mb-2 block" style="color:var(--text-secondary)">Username</label>
+        <input type="text" id="loginUsername" class="w-full p-3 rounded-xl text-sm font-medium outline-none" style="background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border)" placeholder="Enter username" required autocomplete="username">
+      </div>
+      <div class="mb-4">
+        <label class="text-xs font-semibold uppercase tracking-wider mb-2 block" style="color:var(--text-secondary)">Password</label>
+        <input type="password" id="loginPassword" class="w-full p-3 rounded-xl text-sm font-medium outline-none" style="background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border)" placeholder="Enter password" required autocomplete="current-password">
+      </div>
+      <div class="flex items-center gap-2 mb-6">
+        <input type="checkbox" id="rememberMe" checked class="w-4 h-4 rounded accent-current" style="accent-color:var(--accent)">
+        <label for="rememberMe" class="text-sm" style="color:var(--text-secondary)">Remember me</label>
+      </div>
+      <div id="loginError" class="text-sm font-medium mb-4 hidden" style="color:var(--error)"></div>
+      <button type="submit" class="w-full btn-primary py-3 rounded-xl text-sm font-bold">Sign In</button>
+      <p class="text-xs text-center mt-4" style="color:var(--text-secondary)">Demo: demo / 123456</p>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="lyricsModal">
+  <div class="modal-content w-full max-w-2xl rounded-3xl overflow-hidden" style="background:var(--bg-secondary);border:1px solid var(--border)">
+    <div id="lyricsContent"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<button class="back-to-top glass" id="backToTop" onclick="window.scrollTo({top:0})" aria-label="Back to top" style="color:var(--text-primary)">
+  <i data-lucide="arrow-up" class="w-5 h-5"></i>
+</button>
+
+<script>
+const STATE = {
+  theme: 'midnight',
+  font: 'Inter',
+  fontSize: 16,
+  compact: false,
+  animations: true,
+  user: null,
+  currentPage: 'home',
+  recentSearches: [],
+  searchHistory: [],
+  favorites: [],
+  searchId: 0,
+  profileOpen: false,
+  suggestionsOpen: false,
+  songsCache: {}
+};
+
+const THEMES = ['arctic','ocean','midnight','royal'];
+const THEME_NAMES = {arctic:'Arctic White',ocean:'Ocean Blue',midnight:'Midnight Black',royal:'Royal Purple'};
+const TRENDING = [
+  {name:'Ed Sheeran',seed:'edsheeran'},{name:'Imagine Dragons',seed:'imaginedragons'},
+  {name:'Arijit Singh',seed:'arijitsingh'},{name:'Taylor Swift',seed:'taylorswift'},
+  {name:'Eminem',seed:'eminem2024'},{name:'Coldplay',seed:'coldplay'},
+  {name:'BTS',seed:'btsgroup'},{name:'Adele',seed:'adelemusic'},
+  {name:'Drake',seed:'drake2024'},{name:'Billie Eilish',seed:'billieeilish'},
+  {name:'The Weeknd',seed:'theweeknd'},{name:'Dua Lipa',seed:'dualipa'}
+];
+const DEMO_PLAYLISTS = [
+  {name:'Chill Vibes',desc:'Relaxing tracks',seed:'chillvibes'},{name:'Workout Mix',desc:'High energy',seed:'workoutmix'},
+  {name:'Road Trip',desc:'Drive-ready songs',seed:'roadtrip'},{name:'Late Night',desc:'Midnight mood',seed:'latenight'},
+  {name:'Throwbacks',desc:'Classic hits',seed:'throwbacks'},{name:'Acoustic',desc:'Unplugged sessions',seed:'acoustic'},
+  {name:'Feel Good',desc:'Happy vibes only',seed:'feelgood'},{name:'Focus Mode',desc:'Deep concentration',seed:'focusmode'}
+];
+
+const $ = id => document.getElementById(id);
+const searchInput = $('searchInput');
+const suggestionsDropdown = $('suggestionsDropdown');
+const suggestionsContent = $('suggestionsContent');
+const scrollProgress = $('scrollProgress');
+const mainHeader = $('mainHeader');
+const headerInner = $('headerInner');
+const backToTop = $('backToTop');
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  applyTheme();
+  applyFont();
+  applyFontSize();
+  applyCompact();
+  applyAnimations();
+  applyAuth();
+  renderTrendingChips();
+  renderFeaturedGrid();
+  renderTrendingGrid();
+  renderPlaylists();
+  updateIcons();
+  setupEventListeners();
+});
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('BondLyrica_state');
+    if (saved) {
+      const s = JSON.parse(saved);
+      STATE.theme = s.theme || 'midnight';
+      STATE.font = s.font || 'Inter';
+      STATE.fontSize = s.fontSize || 16;
+      STATE.compact = s.compact || false;
+      STATE.animations = s.animations !== false;
+      STATE.recentSearches = s.recentSearches || [];
+      STATE.searchHistory = s.searchHistory || [];
+      STATE.favorites = s.favorites || [];
+    }
+    const user = localStorage.getItem('BondLyrica_user') || sessionStorage.getItem('BondLyrica_user');
+    if (user) STATE.user = JSON.parse(user);
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('BondLyrica_state', JSON.stringify({
+      theme: STATE.theme, font: STATE.font, fontSize: STATE.fontSize,
+      compact: STATE.compact, animations: STATE.animations,
+      recentSearches: STATE.recentSearches, searchHistory: STATE.searchHistory,
+      favorites: STATE.favorites
+    }));
+  } catch(e) {}
+}
+
+function updateIcons() {
+  if (window.lucide) lucide.createIcons();
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', STATE.theme);
+  document.querySelectorAll('.theme-swatch').forEach(s => {
+    s.classList.toggle('active', s.dataset.t === STATE.theme);
+  });
+  const nameEl = $('themeName');
+  if (nameEl) nameEl.textContent = THEME_NAMES[STATE.theme];
+  const dtEl = $('dropdownTheme');
+  if (dtEl) dtEl.textContent = THEME_NAMES[STATE.theme];
+}
+
+function setTheme(t) {
+  STATE.theme = t;
+  applyTheme();
+  saveState();
+  showToast(`Theme: ${THEME_NAMES[t]}`, 'info');
+}
+
+function cycleTheme() {
+  const i = (THEMES.indexOf(STATE.theme) + 1) % THEMES.length;
+  setTheme(THEMES[i]);
+}
+
+function applyFont() {
+  document.body.style.fontFamily = `'${STATE.font}', sans-serif`;
+  $('fontSelect').value = STATE.font;
+}
+
+function applyFontSize() {
+  document.documentElement.style.fontSize = STATE.fontSize + 'px';
+  $('fontSizeVal').textContent = STATE.fontSize;
+  $('fontSizeSlider').value = STATE.fontSize;
+}
+
+function applyCompact() {
+  document.body.classList.toggle('compact', STATE.compact);
+  $('compactToggle').classList.toggle('active', STATE.compact);
+}
+
+function applyAnimations() {
+  document.body.classList.toggle('no-animations', !STATE.animations);
+  $('animToggle').classList.toggle('active', STATE.animations);
+}
+
+function applyAuth() {
+  if (STATE.user) {
+    $('loginBtn').classList.add('hidden');
+    $('profileArea').classList.remove('hidden');
+    const initial = STATE.user.username.charAt(0).toUpperCase();
+    $('avatarInitial').textContent = initial;
+    $('headerUsername').textContent = STATE.user.username;
+    $('dropdownAvatar').textContent = initial;
+    $('dropdownUsername').textContent = STATE.user.username;
+    $('dropdownFavCount').textContent = STATE.favorites.length + ' favorites';
+  } else {
+    $('loginBtn').classList.remove('hidden');
+    $('profileArea').classList.add('hidden');
+  }
+  updateIcons();
+}
+
+function openLoginModal() {
+  $('loginModal').classList.add('open');
+  $('loginUsername').value = '';
+  $('loginPassword').value = '';
+  $('loginError').classList.add('hidden');
+  setTimeout(() => $('loginUsername').focus(), 100);
+}
+
+function closeLoginModal() {
+  $('loginModal').classList.remove('open');
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const u = $('loginUsername').value.trim();
+  const p = $('loginPassword').value;
+  if (u === 'demo' && p === '123456') {
+    STATE.user = { username: u, loginTime: Date.now() };
+    if ($('rememberMe').checked) {
+      localStorage.setItem('BondLyrica_user', JSON.stringify(STATE.user));
+    } else {
+      sessionStorage.setItem('BondLyrica_user', JSON.stringify(STATE.user));
+    }
+    applyAuth();
+    closeLoginModal();
+    showToast('Logged in successfully', 'success');
+  } else {
+    const err = $('loginError');
+    err.textContent = 'Invalid username or password';
+    err.classList.remove('hidden');
+  }
+}
+
+function handleLogout() {
+  STATE.user = null;
+  localStorage.removeItem('BondLyrica_user');
+  sessionStorage.removeItem('BondLyrica_user');
+  closeProfileDropdown();
+  applyAuth();
+  showToast('Logged out', 'info');
+}
+
+function toggleProfileDropdown() {
+  STATE.profileOpen = !STATE.profileOpen;
+  $('profileDropdown').classList.toggle('open', STATE.profileOpen);
+}
+
+function closeProfileDropdown() {
+  STATE.profileOpen = false;
+  $('profileDropdown').classList.remove('open');
+}
+
+function openLeftDrawer() {
+  $('leftDrawer').classList.add('open');
+  $('leftOverlay').classList.add('open');
+}
+
+function closeLeftDrawer() {
+  $('leftDrawer').classList.remove('open');
+  $('leftOverlay').classList.remove('open');
+}
+
+function openRightDrawer() {
+  $('rightDrawer').classList.add('open');
+  $('rightOverlay').classList.add('open');
+}
+
+function closeRightDrawer() {
+  $('rightDrawer').classList.remove('open');
+  $('rightOverlay').classList.remove('open');
+}
+
+function navigateTo(page) {
+  STATE.currentPage = page;
+  document.querySelectorAll('.page-section').forEach(s => s.classList.add('hidden'));
+  const target = $('page-' + page);
+  if (target) {
+    target.classList.remove('hidden');
+    target.querySelectorAll('.anim-fade-up,.anim-fade-in').forEach(el => {
+      el.style.animation = 'none';
+      el.offsetHeight;
+      el.style.animation = '';
+    });
+  }
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  document.querySelectorAll('.mob-nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  
+  if (page === 'recent') renderRecentSearches();
+  if (page === 'favorites') renderFavorites();
+  if (page === 'history') renderHistory();
+  closeLeftDrawer();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateIcons();
+}
+
+function sanitizeForLyrics(str) {
+  return str.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function executeSearch(query) {
+  const q = (query || searchInput.value).trim();
+  if (q.length < 2) {
+    showToast('Please enter at least 2 characters', 'error');
+    return;
+  }
+  searchInput.value = q;
+  closeSuggestions();
+  navigateTo('results');
+  $('resultsQuery').textContent = q;
+  showSkeletons('resultsGrid');
+  $('resultsCount').textContent = 'Searching...';
+
+  addRecentSearch(q);
+  addHistoryEntry(q);
+
+  const currentId = ++STATE.searchId;
+
+  fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=20&country=US`)
+    .then(r => r.json())
+    .then(data => {
+      if (currentId !== STATE.searchId) return;
+      if (!data.results || data.results.length === 0) {
+        $('resultsGrid').innerHTML = emptyState('No songs found', 'Try a different search term or check your spelling.', 'search-x');
+        $('resultsCount').textContent = '0 results';
+        return;
+      }
+      const seen = new Set();
+      const unique = data.results.filter(r => {
+        const key = `${r.trackName}-${r.artistName}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      $('resultsCount').textContent = `${unique.length} result${unique.length !== 1 ? 's' : ''} found`;
+      renderSongCards('resultsGrid', unique);
+      showToast(`Found ${unique.length} songs`, 'success');
+    })
+    .catch(() => {
+      if (currentId !== STATE.searchId) return;
+      $('resultsGrid').innerHTML = emptyState('Search Failed', 'Unable to connect to the search service. Please check your internet connection and try again.', 'wifi-off');
+      $('resultsCount').textContent = 'Error';
+      showToast('Search failed — check your connection', 'error');
+    });
+}
+
+function showSkeletons(containerId) {
+  const grid = $(containerId);
+  let html = '';
+  for (let i = 0; i < 8; i++) {
+    html += `<div class="rounded-2xl overflow-hidden" style="background:var(--bg-secondary);border:1px solid var(--border)">
+      <div class="skeleton-box" style="height:180px;border-radius:0"></div>
+      <div class="p-4 space-y-3">
+        <div class="skeleton-box" style="height:16px;width:80%"></div>
+        <div class="skeleton-box" style="height:14px;width:55%"></div>
+        <div class="skeleton-box" style="height:14px;width:40%"></div>
+        <div class="flex gap-2 mt-3">
+          <div class="skeleton-box" style="height:36px;width:50%;border-radius:12px"></div>
+          <div class="skeleton-box" style="height:36px;width:36px;border-radius:12px"></div>
+        </div>
+      </div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function renderSongCards(containerId, songs) {
+  const grid = $(containerId);
+  grid.innerHTML = songs.map((song, i) => {
+    STATE.songsCache[song.trackId] = song;
+    const art = (song.artworkUrl100 || '').replace('100x100', '600x600');
+    const year = song.releaseDate ? new Date(song.releaseDate).getFullYear() : '';
+    const isFav = STATE.favorites.some(f => f.trackId === song.trackId);
+    const stagger = `stagger-${Math.min(i + 1, 8)}`;
+    
+    return `<div class="song-card anim-fade-up ${stagger} rounded-2xl overflow-hidden" style="background:var(--bg-secondary);border:1px solid var(--border)">
+      <div class="relative overflow-hidden" style="height:180px">
+        <img src="${art}" alt="${escapeHtml(song.trackName)}" class="song-card-img w-full h-full object-cover" loading="lazy" onerror="this.src='https://picsum.photos/seed/${song.trackId}/600/600'">
+        <div class="absolute inset-0" style="background:linear-gradient(to top,var(--bg-secondary) 0%,transparent 50%)"></div>
+      </div>
+      <div class="p-4 song-card-inner">
+        <h3 class="font-bold text-sm mb-1 truncate" style="color:var(--text-primary)" title="${escapeHtml(song.trackName)}">${escapeHtml(song.trackName)}</h3>
+        <p class="text-xs truncate mb-1" style="color:var(--text-secondary)">${escapeHtml(song.artistName)}</p>
+        <p class="text-xs truncate mb-3" style="color:var(--text-secondary);opacity:.7">${escapeHtml(song.collectionName || '')}${year ? ' · ' + year : ''}</p>
+        <div class="flex gap-2">
+          <button onclick="handleOpenLyrics(${song.trackId})" class="btn-primary flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>View Lyrics
+          </button>
+          <button onclick="handleToggleFavorite(${song.trackId})" class="p-2 rounded-xl transition-all" style="background:${isFav ? 'var(--accent-soft)' : 'var(--bg-tertiary)'};color:${isFav ? 'var(--accent)' : 'var(--text-secondary)'}" aria-label="${isFav ? 'Remove from favorites' : 'Add to favorites'}">
+            <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-accent' : ''}"></i>
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  updateIcons();
+}
+
+function handleOpenLyrics(trackId) {
+  const song = STATE.songsCache[trackId];
+  if (song) openLyrics(song);
+}
+
+function handleToggleFavorite(trackId) {
+  const song = STATE.songsCache[trackId];
+  if (song) toggleFavorite(song);
+}
+
+function openLyrics(song) {
+  const modal = $('lyricsModal');
+  const content = $('lyricsContent');
+  const art = (song.artworkUrl100 || '').replace('100x100', '600x600');
+  const isFav = STATE.favorites.some(f => f.trackId === song.trackId);
+
+  content.innerHTML = `<div class="relative flex flex-col max-h-[85vh]">
+    <div class="h-44 sm:h-52 overflow-hidden relative shrink-0">
+      <img src="${art}" class="w-full h-full object-cover" onerror="this.src='https://picsum.photos/seed/${song.trackId}/600/300'" alt="">
+      <div class="absolute inset-0" style="background:linear-gradient(to top, var(--bg-secondary) 10%, rgba(0,0,0,.3) 50%, transparent)"></div>
+      <button onclick="closeLyricsModal()" class="absolute top-4 right-4 p-2 rounded-full glass" style="color:var(--text-primary)" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    
+    <div class="px-6 pb-6 -mt-10 relative z-10 flex flex-col min-h-0">
+      <h2 class="text-2xl font-black mb-1 shrink-0" style="color:var(--text-primary)">${escapeHtml(song.trackName)}</h2>
+      <p class="text-sm font-medium mb-1 shrink-0" style="color:var(--accent)">${escapeHtml(song.artistName)}</p>
+      <p class="text-xs mb-4 shrink-0" style="color:var(--text-secondary)">${escapeHtml(song.collectionName || '')}</p>
+      
+      <div id="lyricsBody" class="overflow-y-auto max-h-[45vh] pr-2 my-2 scrollbar-thin">
+        <div class="flex items-center justify-center py-12">
+          <div class="spinner"></div>
+        </div>
+      </div>
+      
+      <div class="flex gap-2 mt-4 pt-3 shrink-0" id="lyricsActions" style="display:none; border-top: 1px solid var(--border)">
+        <button onclick="copyLyrics()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all" style="background:var(--bg-tertiary);color:var(--text-primary)">
+          <i data-lucide="copy" class="w-4 h-4"></i>Copy Lyrics
+        </button>
+        <button onclick="shareLyrics()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all" style="background:var(--bg-tertiary);color:var(--text-primary)">
+          <i data-lucide="share-2" class="w-4 h-4"></i>Share
+        </button>
+        <button onclick="handleToggleFavorite(${song.trackId});closeLyricsModal();" class="p-2.5 rounded-xl transition-all" style="background:${isFav ? 'var(--accent-soft)' : 'var(--bg-tertiary)'};color:${isFav ? 'var(--accent)' : 'var(--text-secondary)'}">
+          <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-accent' : ''}"></i>
+        </button>
+      </div>
+    </div>
+  </div>`;
+
+  modal.classList.add('open');
+  updateIcons();
+
+  const artist = sanitizeForLyrics(song.artistName);
+  const title = sanitizeForLyrics(song.trackName);
+  window._currentLyrics = '';
+
+  fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`)
+    .then(r => {
+      if (!r.ok) throw new Error('Not found');
+      return r.json();
+    })
+    .then(data => {
+      if (!data.lyrics) throw new Error('Empty');
+      window._currentLyrics = data.lyrics;
+      $('lyricsBody').innerHTML = `<div class="whitespace-pre-wrap text-sm leading-relaxed anim-fade-up py-2" style="color:var(--text-secondary)">${escapeHtml(data.lyrics)}</div>`;
+      $('lyricsActions').style.display = 'flex';
+    })
+    .catch(() => {
+      window._currentLyrics = '';
+      $('lyricsBody').innerHTML = `<div class="text-center py-8 anim-fade-up">
+        <i data-lucide="file-x" class="w-12 h-12 mx-auto mb-3" style="color:var(--text-secondary);opacity:.4"></i>
+        <p class="font-semibold mb-1" style="color:var(--text-primary)">Lyrics Unavailable</p>
+        <p class="text-sm" style="color:var(--text-secondary)">This song's lyrics aren't in our database yet. Try another track or check back later.</p>
+      </div>`;
+      $('lyricsActions').style.display = 'none';
+      updateIcons();
+    });
+}
+
+function closeLyricsModal() {
+  $('lyricsModal').classList.remove('open');
+}
+
+function copyLyrics() {
+  if (!window._currentLyrics) return;
+  navigator.clipboard.writeText(window._currentLyrics).then(() => {
+    showToast('Lyrics copied to clipboard', 'success');
+  }).catch(() => {
+    showToast('Failed to copy', 'error');
+  });
+}
+
+function shareLyrics() {
+  const text = window._currentLyrics ? window._currentLyrics.substring(0, 200) + '...' : 'Check out this song on BondLyrica!';
+  if (navigator.share) {
+    navigator.share({ title: 'BondLyrica', text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Song info copied for sharing', 'success');
+    }).catch(() => {
+      showToast('Share not supported', 'error');
+    });
+  }
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toggleFavorite(song) {
+  const idx = STATE.favorites.findIndex(f => f.trackId === song.trackId);
+  if (idx > -1) {
+    STATE.favorites.splice(idx, 1);
+    showToast('Removed from favorites', 'info');
+  } else {
+    STATE.favorites.push(song);
+    showToast('Added to favorites', 'success');
+  }
+  saveState();
+  applyAuth();
+  if (STATE.currentPage === 'favorites') renderFavorites();
+  if (STATE.currentPage === 'results') {
+    const q = $('resultsQuery').textContent;
+    if (q) executeSearch(q);
+  }
+}
+
+function renderFavorites() {
+  const grid = $('favoritesGrid');
+  const empty = $('favoritesEmpty');
+  if (STATE.favorites.length === 0) {
+    grid.innerHTML = '';
+    empty.className = '';
+    empty.innerHTML = emptyState('No Favorites Yet', 'Start exploring and save the songs you love.', 'heart');
+    return;
+  }
+  empty.className = 'hidden';
+  empty.innerHTML = '';
+  renderSongCards('favoritesGrid', STATE.favorites);
+}
+
+function addRecentSearch(q) {
+  STATE.recentSearches = STATE.recentSearches.filter(s => s !== q);
+  STATE.recentSearches.unshift(q);
+  if (STATE.recentSearches.length > 20) STATE.recentSearches.pop();
+  saveState();
+}
+
+function addHistoryEntry(q) {
+  STATE.searchHistory.unshift({ query: q, timestamp: Date.now() });
+  if (STATE.searchHistory.length > 50) STATE.searchHistory.pop();
+  saveState();
+}
+
+function clearRecentSearches() {
+  STATE.recentSearches = [];
+  saveState();
+  renderRecentSearches();
+  showToast('Recent searches cleared', 'info');
+}
+
+function clearHistory() {
+  STATE.searchHistory = [];
+  saveState();
+  renderHistory();
+  showToast('History cleared', 'info');
+}
+
+function clearAllHistory() {
+  STATE.recentSearches = [];
+  STATE.searchHistory = [];
+  saveState();
+  showToast('All history cleared', 'info');
+  closeRightDrawer();
+}
+
+function renderRecentSearches() {
+  const list = $('recentList');
+  if (STATE.recentSearches.length === 0) {
+    list.innerHTML = emptyState('No Recent Searches', 'Your recent searches will appear here.', 'clock');
+    return;
+  }
+  list.innerHTML = `<div class="space-y-2">${STATE.recentSearches.map((s, i) => `
+    <div class="flex items-center justify-between p-3 rounded-xl anim-fade-up stagger-${Math.min(i+1,8)}" style="background:var(--bg-secondary);border:1px solid var(--border)">
+      <div class="flex items-center gap-3 cursor-pointer flex-1 min-w-0" onclick="executeSearch(decodeURIComponent('${encodeURIComponent(s)}'))">
+        <i data-lucide="clock" class="w-4 h-4 shrink-0" style="color:var(--text-secondary)"></i>
+        <span class="text-sm font-medium truncate" style="color:var(--text-primary)">${escapeHtml(s)}</span>
+      </div>
+      <button onclick="removeRecentSearch(${i})" class="p-1.5 rounded-lg btn-ghost shrink-0" aria-label="Remove"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+  `).join('')}</div>`;
+  updateIcons();
+}
+
+function removeRecentSearch(idx) {
+  STATE.recentSearches.splice(idx, 1);
+  saveState();
+  renderRecentSearches();
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  if (STATE.searchHistory.length === 0) {
+    list.innerHTML = emptyState('No History', 'Your search history will appear here.', 'history');
+    return;
+  }
+  list.innerHTML = `<div class="space-y-2">${STATE.searchHistory.map((h, i) => {
+    const time = new Date(h.timestamp).toLocaleString();
+    return `<div class="flex items-center justify-between p-3 rounded-xl anim-fade-up stagger-${Math.min(i+1,8)}" style="background:var(--bg-secondary);border:1px solid var(--border)">
+      <div class="flex-1 min-w-0 cursor-pointer" onclick="executeSearch(decodeURIComponent('${encodeURIComponent(h.query)}'))">
+        <p class="text-sm font-medium truncate" style="color:var(--text-primary)">${escapeHtml(h.query)}</p>
+        <p class="text-xs" style="color:var(--text-secondary)">${time}</p>
+      </div>
+      <button onclick="removeHistory(${i})" class="p-1.5 rounded-lg btn-ghost shrink-0" aria-label="Remove"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>`;
+  }).join('')}</div>`;
+  updateIcons();
+}
+
+function removeHistory(idx) {
+  STATE.searchHistory.splice(idx, 1);
+  saveState();
+  renderHistory();
+}
+
+function showSuggestions() {
+  if (STATE.recentSearches.length === 0) { closeSuggestions(); return; }
+  STATE.suggestionsOpen = true;
+  suggestionsDropdown.classList.remove('hidden');
+  const recent = STATE.recentSearches.slice(0, 6);
+  suggestionsContent.innerHTML = `
+    <p class="text-xs font-semibold uppercase tracking-wider mb-2" style="color:var(--text-secondary)">Recent Searches</p>
+    <div class="space-y-1">${recent.map(s => `
+      <div class="flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors" style="color:var(--text-primary)" onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='transparent'" onclick="executeSearch(decodeURIComponent('${encodeURIComponent(s)}'))">
+        <i data-lucide="clock" class="w-4 h-4 shrink-0" style="color:var(--text-secondary)"></i>
+        <span class="text-sm truncate">${escapeHtml(s)}</span>
+      </div>
+    `).join('')}</div>`;
+  updateIcons();
+}
+
+function closeSuggestions() {
+  STATE.suggestionsOpen = false;
+  suggestionsDropdown.classList.add('hidden');
+}
+
+function clearSearch() {
+  searchInput.value = '';
+  $('clearSearchBtn').classList.add('hidden');
+  searchInput.focus();
+}
+
+function renderTrendingChips() {
+  $('trendingChips').innerHTML = TRENDING.map(t =>
+    `<button class="chip anim-fade-up" onclick="executeSearch(decodeURIComponent('${encodeURIComponent(t.name)}'))">${escapeHtml(t.name)}</button>`
+  ).join('');
+}
+
+function renderFeaturedGrid() {
+  const featured = TRENDING.slice(0, 8);
+  $('featuredGrid').innerHTML = featured.map((t, i) =>
+    `<div class="rounded-2xl overflow-hidden cursor-pointer song-card anim-fade-up stagger-${i+1}" style="background:var(--bg-secondary);border:1px solid var(--border)" onclick="executeSearch(decodeURIComponent('${encodeURIComponent(t.name)}'))">
+      <div class="relative overflow-hidden" style="height:160px">
+        <img src="https://picsum.photos/seed/${t.seed}/400/400" class="song-card-img w-full h-full object-cover" alt="${escapeHtml(t.name)}" loading="lazy">
+        <div class="absolute inset-0" style="background:linear-gradient(to top,var(--bg-secondary) 5%,transparent 60%)"></div>
+      </div>
+      <div class="p-3">
+        <p class="font-bold text-sm truncate" style="color:var(--text-primary)">${escapeHtml(t.name)}</p>
+        <p class="text-xs" style="color:var(--text-secondary)">Explore songs</p>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function renderTrendingGrid() {
+  $('trendingGrid').innerHTML = TRENDING.map((t, i) =>
+    `<div class="rounded-2xl overflow-hidden cursor-pointer song-card anim-fade-up stagger-${Math.min(i+1,8)}" style="background:var(--bg-secondary);border:1px solid var(--border)" onclick="executeSearch(decodeURIComponent('${encodeURIComponent(t.name)}'))">
+      <div class="relative overflow-hidden" style="height:200px">
+        <img src="https://picsum.photos/seed/${t.seed}/400/400" class="song-card-img w-full h-full object-cover" alt="${escapeHtml(t.name)}" loading="lazy">
+        <div class="absolute inset-0" style="background:linear-gradient(to top,var(--bg-secondary) 5%,transparent 60%)"></div>
+      </div>
+      <div class="p-4">
+        <p class="font-bold text-sm truncate" style="color:var(--text-primary)">${escapeHtml(t.name)}</p>
+        <p class="text-xs" style="color:var(--text-secondary)">Trending now</p>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function renderPlaylists() {
+  $('playlistsGrid').innerHTML = DEMO_PLAYLISTS.map((p, i) =>
+    `<div class="rounded-2xl overflow-hidden cursor-pointer song-card anim-fade-up stagger-${Math.min(i+1,8)}" style="background:var(--bg-secondary);border:1px solid var(--border)">
+      <div class="relative overflow-hidden" style="height:140px">
+        <img src="https://picsum.photos/seed/${p.seed}/400/300" class="song-card-img w-full h-full object-cover" alt="${escapeHtml(p.name)}" loading="lazy">
+        <div class="absolute inset-0 flex items-center justify-center" style="background:rgba(0,0,0,.3)">
+          <div class="w-12 h-12 rounded-full flex items-center justify-center glass"><i data-lucide="play" class="w-5 h-5 text-white"></i></div>
+        </div>
+      </div>
+      <div class="p-3">
+        <p class="font-bold text-sm truncate" style="color:var(--text-primary)">${escapeHtml(p.name)}</p>
+        <p class="text-xs" style="color:var(--text-secondary)">${escapeHtml(p.desc)}</p>
+      </div>
+    </div>`
+  ).join('');
+  updateIcons();
+}
+
+function emptyState(title, desc, icon) {
+  return `<div class="text-center py-16 anim-fade-up">
+    <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background:var(--bg-tertiary)">
+      <i data-lucide="${icon || 'search'}" class="w-7 h-7" style="color:var(--text-secondary);opacity:.5"></i>
+    </div>
+    <p class="font-bold text-lg mb-2" style="color:var(--text-primary)">${escapeHtml(title)}</p>
+    <p class="text-sm max-w-sm mx-auto" style="color:var(--text-secondary)">${escapeHtml(desc)}</p>
+  </div>`;
+}
+
+function showToast(msg, type = 'info') {
+  const container = $('toastContainer');
+  const toast = document.createElement('div');
+  const iconMap = { success: 'check-circle', error: 'alert-circle', info: 'info', warning: 'alert-triangle' };
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `<i data-lucide="${iconMap[type] || 'info'}" class="w-5 h-5 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+  container.appendChild(toast);
+  updateIcons();
+  setTimeout(() => {
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function addRipple(e, el) {
+  if (!STATE.animations) return;
+  const rect = el.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  const size = Math.max(rect.width, rect.height);
+  ripple.className = 'ripple-effect';
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  el.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+function setupEventListeners() {
+  searchInput.addEventListener('input', () => {
+    $('clearSearchBtn').classList.toggle('hidden', !searchInput.value);
+  });
+  searchInput.addEventListener('focus', () => {
+    if (!searchInput.value) showSuggestions();
+  });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); executeSearch(); }
+    if (e.key === 'Escape') closeSuggestions();
+  });
+  document.addEventListener('click', e => {
+    if (!searchInput.contains(e.target) && !suggestionsDropdown.contains(e.target)) closeSuggestions();
+    if (!$('authArea').contains(e.target)) closeProfileDropdown();
+  });
+
+  $('leftNav').addEventListener('click', e => {
+    const item = e.target.closest('.nav-item');
+    if (item && item.dataset.page) navigateTo(item.dataset.page);
+  });
+
+  $('leftOverlay').addEventListener('click', closeLeftDrawer);
+  $('rightOverlay').addEventListener('click', closeRightDrawer);
+
+  $('loginModal').addEventListener('click', e => { if (e.target === $('loginModal')) closeLoginModal(); });
+  $('lyricsModal').addEventListener('click', e => { if (e.target === $('lyricsModal')) closeLyricsModal(); });
+
+  $('themeSwatches').addEventListener('click', e => {
+    const swatch = e.target.closest('.theme-swatch');
+    if (swatch) setTheme(swatch.dataset.t);
+  });
+
+  $('fontSelect').addEventListener('change', e => {
+    STATE.font = e.target.value;
+    applyFont();
+    saveState();
+  });
+
+  $('fontSizeSlider').addEventListener('input', e => {
+    STATE.fontSize = parseInt(e.target.value);
+    applyFontSize();
+    saveState();
+  });
+
+  $('compactToggle').addEventListener('click', () => {
+    STATE.compact = !STATE.compact;
+    applyCompact();
+    saveState();
+  });
+
+  $('animToggle').addEventListener('click', () => {
+    STATE.animations = !STATE.animations;
+    applyAnimations();
+    saveState();
+  });
+
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+        scrollProgress.style.width = progress + '%';
+
+        if (scrollTop > 60) {
+          headerInner.style.height = '56px';
+          mainHeader.style.boxShadow = '0 4px 30px var(--shadow-color)';
+        } else {
+          headerInner.style.height = '64px';
+          mainHeader.style.boxShadow = 'none';
+        }
+
+        backToTop.classList.toggle('visible', scrollTop > 400);
+        ticking = false;
+      });
+      ticking = true;
+    }
+  });
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-primary');
+    if (btn) addRipple(e, btn);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+      if (e.key === 'Escape') {
+        e.target.blur();
+        closeSuggestions();
+        closeLoginModal();
+        closeLyricsModal();
+        closeLeftDrawer();
+        closeRightDrawer();
+      }
+      return;
+    }
+    if (e.key === '/') { e.preventDefault(); searchInput.focus(); }
+    if (e.key === 'Escape') {
+      closeLoginModal(); closeLyricsModal(); closeLeftDrawer(); closeRightDrawer(); closeProfileDropdown(); closeSuggestions();
+    }
+    if (e.key === 't' || e.key === 'T') cycleTheme();
+  });
+
+  document.querySelectorAll('.mob-nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mob-nav-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+</script>
+</body>
+</html>
