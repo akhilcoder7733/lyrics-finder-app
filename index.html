@@ -227,7 +227,7 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;hei
     <button onclick="clearAllHistory()" class="w-full p-3 rounded-xl text-sm font-semibold mb-4 transition-all" style="background:var(--error);color:#fff;opacity:.9" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.9'">Clear All History</button>
     <div class="p-4 rounded-2xl" style="background:var(--bg-tertiary)">
       <p class="text-xs font-medium" style="color:var(--text-secondary)">BondLyrica v1.0</p>
-      <p class="text-xs mt-1" style="color:var(--text-secondary)">A premium lyrics discovery platform. Built with HTML, Tailwind CSS, and vanilla JavaScript.</p>
+      <p class="text-xs mt-1" style="color:var(--text-secondary)">A premium lyrics discovery platform powered by LRCLIB.</p>
     </div>
   </div>
 </aside>
@@ -394,7 +394,7 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;hei
         </div>
         <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
           <h3 class="font-bold mb-2" style="color:var(--text-primary)">How It Works</h3>
-          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">BondLyrica uses the iTunes Search API to find songs and the lyrics.ovh API to fetch lyrics. All processing happens locally in your browser.</p>
+          <p class="text-sm leading-relaxed" style="color:var(--text-secondary)">BondLyrica uses the iTunes Search API to find songs and the LRCLIB API with smart fallback searching to fetch lyrics seamlessly.</p>
         </div>
         <div class="p-5 rounded-2xl" style="background:var(--bg-secondary);border:1px solid var(--border)">
           <h3 class="font-bold mb-2" style="color:var(--text-primary)">Keyboard Shortcuts</h3>
@@ -706,10 +706,6 @@ function navigateTo(page) {
   updateIcons();
 }
 
-function sanitizeForLyrics(str) {
-  return str.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
-}
-
 function executeSearch(query) {
   const q = (query || searchInput.value).trim();
   if (q.length < 2) {
@@ -859,31 +855,74 @@ function openLyrics(song) {
   modal.classList.add('open');
   updateIcons();
 
-  const artist = sanitizeForLyrics(song.artistName);
-  const title = sanitizeForLyrics(song.trackName);
+  const artistName = song.artistName || '';
+  const trackName = song.trackName || '';
+  const albumName = song.collectionName || '';
+  const duration = song.trackTimeMillis ? Math.round(song.trackTimeMillis / 1000) : 0;
   window._currentLyrics = '';
 
-  fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`)
+  // Enhanced LRCLIB fetch with robust fallback searching
+  const params = new URLSearchParams({
+    artist_name: artistName,
+    track_name: trackName
+  });
+  if (albumName) params.append('album_name', albumName);
+  if (duration) params.append('duration', duration);
+
+  fetch(`https://lrclib.net/api/get?${params.toString()}`, {
+    headers: {
+      'Lrclib-Client': 'BondLyrica v1.0'
+    }
+  })
     .then(r => {
-      if (!r.ok) throw new Error('Not found');
+      if (!r.ok) throw new Error('Exact match not found');
       return r.json();
     })
     .then(data => {
-      if (!data.lyrics) throw new Error('Empty');
-      window._currentLyrics = data.lyrics;
-      $('lyricsBody').innerHTML = `<div class="whitespace-pre-wrap text-sm leading-relaxed anim-fade-up py-2" style="color:var(--text-secondary)">${escapeHtml(data.lyrics)}</div>`;
-      $('lyricsActions').style.display = 'flex';
+      const lyricsText = data.plainLyrics || (data.syncedLyrics ? data.syncedLyrics.replace(/\[\d+:\d+\.\d+\]/g, '') : '');
+      if (!lyricsText) throw new Error('Empty lyrics');
+      displayLyrics(lyricsText);
     })
     .catch(() => {
-      window._currentLyrics = '';
-      $('lyricsBody').innerHTML = `<div class="text-center py-8 anim-fade-up">
-        <i data-lucide="file-x" class="w-12 h-12 mx-auto mb-3" style="color:var(--text-secondary);opacity:.4"></i>
-        <p class="font-semibold mb-1" style="color:var(--text-primary)">Lyrics Unavailable</p>
-        <p class="text-sm" style="color:var(--text-secondary)">This song's lyrics aren't in our database yet. Try another track or check back later.</p>
-      </div>`;
-      $('lyricsActions').style.display = 'none';
-      updateIcons();
+      // Fallback search using cleaned query
+      const cleanTrack = trackName.replace(/\([^)]*\)/g, '').trim(); // Remove brackets like "(Female Version)" for broader search if needed
+      const searchQuery = `${cleanTrack} ${artistName}`;
+      
+      fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(searchQuery)}`, {
+        headers: {
+          'Lrclib-Client': 'BondLyrica v1.0'
+        }
+      })
+        .then(res => res.json())
+        .then(results => {
+          if (results && results.length > 0) {
+            // Find best result with lyrics
+            const match = results.find(item => item.plainLyrics || item.syncedLyrics) || results[0];
+            const lyricsText = match.plainLyrics || (match.syncedLyrics ? match.syncedLyrics.replace(/\[\d+:\d+\.\d+\]/g, '') : '');
+            if (!lyricsText) throw new Error('No lyrics in search result');
+            displayLyrics(lyricsText);
+          } else {
+            throw new Error('No lyrics found');
+          }
+        })
+        .catch(() => {
+          window._currentLyrics = '';
+          $('lyricsBody').innerHTML = `<div class="text-center py-8 anim-fade-up">
+            <i data-lucide="file-x" class="w-12 h-12 mx-auto mb-3" style="color:var(--text-secondary);opacity:.4"></i>
+            <p class="font-semibold mb-1" style="color:var(--text-primary)">Lyrics Unavailable</p>
+            <p class="text-sm" style="color:var(--text-secondary)">This song's lyrics aren't available in the database yet. Try another track or check back later.</p>
+          </div>`;
+          $('lyricsActions').style.display = 'none';
+          updateIcons();
+        });
     });
+}
+
+function displayLyrics(lyricsText) {
+  window._currentLyrics = lyricsText;
+  $('lyricsBody').innerHTML = `<div class="whitespace-pre-wrap text-sm leading-relaxed anim-fade-up py-2" style="color:var(--text-secondary)">${escapeHtml(lyricsText)}</div>`;
+  $('lyricsActions').style.display = 'flex';
+  updateIcons();
 }
 
 function closeLyricsModal() {
